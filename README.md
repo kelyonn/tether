@@ -210,4 +210,4 @@ python scripts/gen_tool_docs.py  # after changing an MCP tool
 
 CI runs all of these. See [SECURITY.md](SECURITY.md) to report a vulnerability and to verify a release.
 
-<sub>MIT.</sub>
+<sub>Copyright (c) 2026 Kalyan. Licensed under the [GNU AGPL-3.0](LICENSE) or later: you may use and modify Tether, but anything built on it must keep this credit and be released under the same license, including when it is offered as a hosted service.</sub>

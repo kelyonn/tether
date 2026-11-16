@@ -189,4 +189,4 @@ Markdown mirror · `log_note` tool · project `brief` field (moves into attached
 - No Cursor or Codex support for now.
 
 **Still open, decide during dogfooding:**
-- MIT vs AGPL at launch (currently MIT).
+- ~~MIT vs AGPL at launch~~ Decided: AGPL-3.0-or-later (d9).

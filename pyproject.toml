@@ -4,7 +4,7 @@ version = "0.4.0"
 description = "Local-first project state (decisions, tasks, handoffs) shared across Claude Code, Desktop, Cowork, Chat and Design."
 readme = "README.md"
 requires-python = ">=3.10"
-license = "MIT"
+license = "AGPL-3.0-or-later"
 authors = [{ name = "Kalyan" }]
 keywords = ["mcp", "claude", "context", "memory", "tasks", "handoff"]
 classifiers = [
