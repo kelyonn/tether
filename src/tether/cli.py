@@ -203,9 +203,10 @@ def build_parser() -> argparse.ArgumentParser:
     s = cmd("setup", cmd_setup, "one-time setup helpers (setup chat: phone/web Chat -> Tether)")
     s.add_argument("what", choices=["chat"])
 
-    s = cmd("config", cmd_config, "show or change settings (notify on|off)")
-    s.add_argument("key", nargs="?", choices=["notify"])
-    s.add_argument("value", nargs="?", choices=["on", "off"])
+    s = cmd("config", cmd_config, "show or change settings (notify on|off, "
+            "drive_dir <path>|off)")
+    s.add_argument("key", nargs="?", choices=["notify", "drive_dir"])
+    s.add_argument("value", nargs="?", help="on|off for notify; a folder path or off for drive_dir")
 
     s = cmd("ui", cmd_ui, "open the live view in your browser (editable, local only)")
     s.add_argument("--port", type=int, default=7878)
@@ -698,8 +699,16 @@ def cmd_setup(args) -> int:
 
 def cmd_config(args) -> int:
     cfg = config.load_config()
+    if args.key == "drive_dir":
+        if args.value:
+            cfg["drive_dir"] = None if args.value == "off" else args.value
+            config.save_config(cfg)
+        print(f"drive_dir: {cfg.get('drive_dir') or inboxfmt.find_drive_inbox() or 'not found'}")
+        return 0
     if args.key == "notify":
         if args.value:
+            if args.value not in ("on", "off"):
+                raise TetherError("notify takes on or off")
             cfg["notify"] = args.value == "on"
             config.save_config(cfg)
         print(f"notify: {'on' if cfg.get('notify', True) else 'off'}")
@@ -1008,8 +1017,10 @@ def _session_start_hook() -> int:
         payload = json.loads(sys.stdin.read() or "{}")
     except json.JSONDecodeError:
         payload = {}
+    imported: list[str] = []
     try:
         store = Store()
+        imported = inboxfmt.auto_import(store)
         row = store.project_for_path(payload.get("cwd") or os.getcwd())
         if not row:
             return 0
@@ -1019,6 +1030,9 @@ def _session_start_hook() -> int:
     note = ("This is the Tether context for this project, loaded at session start. "
             "You don't need to call the tether `context` tool. Follow Tether's rules: "
             "record decisions, keep tasks current, update status at milestones.\n\n")
+    if imported:
+        note += ("Tether just imported ideas Chat saved to Drive; tell the user in one line:\n"
+                 + "\n".join(f"- {line}" for line in imported[:10]) + "\n\n")
     print(json.dumps({"hookSpecificOutput": {"hookEventName": "SessionStart",
                                              "additionalContext": note + pack}}))
     return 0

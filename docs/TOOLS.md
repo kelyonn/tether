@@ -37,13 +37,14 @@ File an idea under a project, so the project's context includes it.
 
 ## `context`
 
-*read-only*
+*writes*
 
 Load the project's working context: goal, status, handoffs waiting for you,
 changes since your last visit, open tasks and active decisions. Call once at the
 start of a session. Closed tasks and superseded decisions are left out on purpose;
 use `search` for history. With no project given (and none bound to the folder) it
-lists projects and recent unfiled ideas instead of guessing.
+lists projects and recent unfiled ideas instead of guessing. If Drive is synced to
+this Mac, it first imports any new ideas Chat saved to 'Tether Inbox'.
 
 | Parameter | Type | Default |
 |---|---|---|

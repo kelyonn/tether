@@ -15,7 +15,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 from mcp_types import ToolAnnotations
 from pydantic import BaseModel, BeforeValidator, Field
 
-from tether import __version__, config, mirror, notify
+from tether import __version__, config, inboxfmt, mirror, notify
 from tether.render import (
     DEFAULT_BUDGET_TOKENS,
     context_pack,
@@ -124,14 +124,16 @@ def build_server(store: Store | None = None) -> MCPServer:
         except TetherError as e:
             raise ToolError(str(e)) from e
 
-    @server.tool(annotations=READ, structured_output=False)
+    @server.tool(annotations=WRITE, structured_output=False)
     async def context(project: str | None = None, surface: Surface | None = None,
                 budget_tokens: int = DEFAULT_BUDGET_TOKENS) -> str:
         """Load the project's working context: goal, status, handoffs waiting for you,
         changes since your last visit, open tasks and active decisions. Call once at the
         start of a session. Closed tasks and superseded decisions are left out on purpose;
         use `search` for history. With no project given (and none bound to the folder) it
-        lists projects and recent unfiled ideas instead of guessing."""
+        lists projects and recent unfiled ideas instead of guessing. If Drive is synced to
+        this Mac, it first imports any new ideas Chat saved to 'Tether Inbox'."""
+        inboxfmt.auto_import(store)
         try:
             row = store.resolve_project(project, cwd=_working_dir(), use_current=False)
         except TetherError as e:

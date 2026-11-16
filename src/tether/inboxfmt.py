@@ -21,6 +21,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+from tether import config
 from tether.store import MEMORY_KINDS, Store, TetherError, parse_memory_id
 
 FRONT_RE = re.compile(r"\A\\?---[ \t]*\n(.*?)\n\\?---[ \t]*\n?(.*)\Z", re.S)
@@ -119,3 +120,34 @@ Before creating a file, search "Tether Inbox" for one about the same idea and up
 file instead of creating a duplicate. Skip small talk and one-off questions. Never put
 passwords, API keys or tokens in the file.
 """
+
+
+INBOX_NAME = "Tether Inbox"
+
+
+def find_drive_inbox() -> Path | None:
+    """The 'Tether Inbox' folder on this Mac, if Drive is synced locally: the configured
+    `drive_dir`, else Google Drive for Desktop's usual mount points."""
+    cfg = config.load_config()
+    if cfg.get("drive_dir"):
+        p = Path(str(cfg["drive_dir"])).expanduser()
+        return p if p.is_dir() else None
+    home = Path.home()
+    patterns = [(home / "Library" / "CloudStorage", f"GoogleDrive-*/My Drive/{INBOX_NAME}"),
+                (home / "Google Drive", f"My Drive/{INBOX_NAME}")]
+    for base, pat in patterns:
+        if base.is_dir():
+            for hit in sorted(base.glob(pat)):
+                if hit.is_dir():
+                    return hit
+    return None
+
+
+def auto_import(store: Store, surface: str = "chat") -> list[str]:
+    """Import new files from the local Drive inbox, if there is one. Never raises: it runs
+    inside session hooks."""
+    try:
+        folder = find_drive_inbox()
+        return import_folder(store, folder, surface) if folder else []
+    except Exception:
+        return []

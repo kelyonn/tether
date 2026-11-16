@@ -12,7 +12,7 @@ import json
 import sqlite3
 from datetime import datetime, timezone
 
-from tether import config
+from tether import config, inboxfmt
 from tether.store import STALE_DAYS, Store
 
 DEFAULT_BUDGET_TOKENS = 1500
@@ -139,7 +139,8 @@ def context_pack(store: Store, pid: int, surface: str = "any",
             L.append(f"Brief: {clip(p['brief'], lim['brief'])}")
         L.append(f"You are: {surface}. Refs: t=task d=decision h=handoff.")
 
-        if drive and surface in ("code", "any"):
+        if drive and surface in ("code", "any") and not inboxfmt.find_drive_inbox():
+            # Only when Drive isn't synced to this Mac (otherwise hooks import it mechanically).
             # Top of the pack and imperative on purpose: when this was a quiet line near the
             # bottom, a session skipped it and phone Chat ideas never reached Code.
             L += ["", DRIVE_INBOX_ACTION]

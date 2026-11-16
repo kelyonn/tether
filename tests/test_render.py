@@ -77,3 +77,12 @@ def test_drive_inbox_action_absent_when_not_configured(store, project, monkeypat
     from tether import config
     monkeypatch.setattr(config, "load_config", lambda: {})
     assert "Drive inbox" not in context_pack(store, project["id"], "code")
+
+
+def test_no_action_block_when_drive_is_synced_locally(store, project, tmp_path, monkeypatch):
+    from tether import config
+    inbox = tmp_path / "Tether Inbox"
+    inbox.mkdir()
+    monkeypatch.setattr(config, "load_config",
+                        lambda: {"drive_inbox": True, "drive_dir": str(inbox)})
+    assert "ACTION REQUIRED" not in context_pack(store, project["id"], "code")
