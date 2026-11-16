@@ -57,3 +57,23 @@ def test_detail_and_mirror(store, project):
     assert f"replaces d{d1['id']}" in detail(store, f"d{d2['id']}")
     md = mirror_markdown(store, pid)
     assert "# My App" in md and "TETHER UPDATE" in md
+
+
+def test_drive_inbox_action_leads_the_pack_for_code(store, project, monkeypatch):
+    """Regression: the Drive step was a quiet line at the bottom and got skipped, so ideas
+    saved by phone Chat never reached Code."""
+    from tether import config
+    monkeypatch.setattr(config, "load_config", lambda: {"drive_inbox": True})
+    pid = project["id"]
+    pack = context_pack(store, pid, "code")
+    assert "ACTION REQUIRED FIRST: Drive inbox" in pack
+    assert pack.index("ACTION REQUIRED FIRST") < pack.index("## Open tasks")
+    assert "Tether Inbox/imported" in pack
+    # Chat and Design can't read Drive for Code, so they don't get the order.
+    assert "ACTION REQUIRED FIRST" not in context_pack(store, pid, "chat")
+
+
+def test_drive_inbox_action_absent_when_not_configured(store, project, monkeypatch):
+    from tether import config
+    monkeypatch.setattr(config, "load_config", lambda: {})
+    assert "Drive inbox" not in context_pack(store, project["id"], "code")

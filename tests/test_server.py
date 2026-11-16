@@ -32,6 +32,7 @@ def test_tools_and_instructions(store):
             "update_handoff", "search", "get", "list_projects", "start_project",
             "update_project", "list_tasks", "log_note"} <= names
     assert "call `context` once" in INSTRUCTIONS
+    assert "Tether Inbox" in INSTRUCTIONS  # the Drive inbox rule must stay
 
 
 def test_full_flow_through_mcp(store, monkeypatch, tmp_path):
@@ -135,3 +136,18 @@ def test_remember_never_files_into_the_only_project(store, monkeypatch, tmp_path
     server = build_server(store)
     out = text_of(call(server, "remember", {"title": "Pizza oven plans", "body": "brick"}))
     assert "unfiled" in out and store.memories()[0]["project_id"] is None
+
+
+def test_priority_accepts_words_and_p_labels(store, monkeypatch):
+    """Regression: models sent "P1"/"high" and add_tasks failed validation."""
+    monkeypatch.setenv("TETHER_SURFACE", "code")
+    server = build_server(store)
+    call(server, "start_project", {"name": "Shop", "goal": "Sell mugs"})
+    out = text_of(call(server, "add_tasks", {"tasks": [
+        {"title": "a", "priority": "P1"}, {"title": "b", "priority": "high"},
+        {"title": "c", "priority": "3"}, {"title": "d", "priority": "Low"}]}))
+    assert out == "Added t1, t2, t3, t4."
+    assert [store.task(i)["priority"] for i in (1, 2, 3, 4)] == [1, 1, 3, 3]
+    assert not call(server, "update_task", {"task": "t3", "priority": "P2"}).is_error
+    assert store.task(3)["priority"] == 2
+    assert call(server, "add_tasks", {"tasks": [{"title": "x", "priority": "bogus"}]}).is_error

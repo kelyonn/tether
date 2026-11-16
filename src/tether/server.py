@@ -8,12 +8,12 @@ from __future__ import annotations
 
 import os
 from pathlib import Path
-from typing import Literal
+from typing import Annotated, Literal
 
 from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp_types import ToolAnnotations
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, BeforeValidator, Field
 
 from tether import __version__, config, mirror, notify
 from tether.render import (
@@ -30,6 +30,20 @@ from tether.store import Store, TetherError, parse_handoff_id, parse_memory_id, 
 
 Surface = Literal["code", "desktop", "cowork", "chat", "design", "any"]
 TaskStatus = Literal["todo", "doing", "blocked", "done", "dropped"]
+
+_PRIORITY_WORDS = {"p1": 1, "high": 1, "urgent": 1, "critical": 1, "p2": 2, "normal": 2,
+                   "medium": 2, "med": 2, "p3": 3, "low": 3}
+
+
+def _priority(v: object) -> object:
+    """Models often send "P1" or "high" instead of 1-3; accept those rather than fail the call."""
+    if isinstance(v, str):
+        word = v.strip().lower()
+        return _PRIORITY_WORDS.get(word, word)
+    return v
+
+
+Priority = Annotated[int, BeforeValidator(_priority), Field(ge=1, le=3)]
 
 INSTRUCTIONS = """\
 Tether holds this project's shared state across Claude surfaces (Code, Desktop, Cowork, \
@@ -67,7 +81,11 @@ talk and one-off questions. If no project fits, leave it unfiled. Never call \
 `start_project` on your own: only when the user explicitly asks to start or create a \
 project. Ideas, decisions and status for something that is not an existing project are \
 not a reason to make one.
-7. Which project: never assume. Pass `project=<slug>` from the context header, or call \
+7. Drive inbox: if the context pack opens with "ACTION REQUIRED FIRST: Drive inbox", do \
+that before anything else. Phone and web Chat save ideas as files in the Drive folder \
+'Tether Inbox'. If the user says something from Chat did not arrive, check that folder \
+before concluding it was never saved.
+8. Which project: never assume. Pass `project=<slug>` from the context header, or call \
 `recall`/`list_projects` when unsure. A chat with no project is normal: use `remember`.
 Be terse in everything you record. Refer to items as t12 (task), d3 (decision), h2 \
 (handoff). Never record secrets."""
@@ -79,7 +97,7 @@ WRITE = ToolAnnotations(readOnlyHint=False, destructiveHint=False, openWorldHint
 class NewTask(BaseModel):
     title: str = Field(description="Short imperative title, e.g. 'Add rate limiting to /login'")
     for_surface: Surface = Field("any", description="Who should do it")
-    priority: int = Field(2, ge=1, le=3, description="1 high, 2 normal, 3 low")
+    priority: Priority = Field(2, description="1 high, 2 normal, 3 low")
     detail: str = Field("", description="Optional acceptance criteria or context")
 
 
@@ -177,7 +195,7 @@ def build_server(store: Store | None = None) -> MCPServer:
     @server.tool(annotations=WRITE, structured_output=False)
     async def update_task(task: str, status: TaskStatus | None = None, note: str | None = None,
                     title: str | None = None, for_surface: Surface | None = None,
-                    priority: int | None = None) -> str:
+                    priority: Priority | None = None) -> str:
         """Change a task: start it (doing), finish it (done, with a note of what changed),
         block it (with the reason), drop it, or edit its title/owner/priority."""
         tid = run(parse_task_id, task)

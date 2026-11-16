@@ -18,6 +18,20 @@ from tether.store import STALE_DAYS, Store
 DEFAULT_BUDGET_TOKENS = 1500
 PRIORITY = {1: "P1", 2: "", 3: "P3"}
 
+DRIVE_INBOX_ACTION = (
+    "## ACTION REQUIRED FIRST: Drive inbox\n"
+    "Phone and web Chat save ideas as files in the Google Drive folder 'Tether Inbox'. "
+    "Before you answer the user's first message, do this, even if the message seems "
+    "unrelated:\n"
+    "1. Search Drive for files whose parent is 'Tether Inbox' (not its 'imported' subfolder).\n"
+    "2. For each one: read it, call `remember` (it merges duplicates), then move it into "
+    "'Tether Inbox/imported' (create that folder if missing).\n"
+    "3. Tell the user in one line what you imported, or that the inbox was empty.\n"
+    "If you have no Drive tools, say so in one line and tell the user to run "
+    "`tether inbox import <folder>`. Never skip this silently, and never tell the user an "
+    "idea from Chat was not saved until you have checked the inbox."
+)
+
 
 def ago(ts: str | None) -> str:
     if not ts:
@@ -125,6 +139,11 @@ def context_pack(store: Store, pid: int, surface: str = "any",
             L.append(f"Brief: {clip(p['brief'], lim['brief'])}")
         L.append(f"You are: {surface}. Refs: t=task d=decision h=handoff.")
 
+        if drive and surface in ("code", "any"):
+            # Top of the pack and imperative on purpose: when this was a quiet line near the
+            # bottom, a session skipped it and phone Chat ideas never reached Code.
+            L += ["", DRIVE_INBOX_ACTION]
+
         if handoffs:
             L += ["", f"## Handed to you ({len(handoffs)})"]
             for h in handoffs:
@@ -144,11 +163,6 @@ def context_pack(store: Store, pid: int, surface: str = "any",
         if code_tasks:
             L += ["", "## Claude Code's own unfinished tasks (from its last sessions)"]
             L += [task_line(t, show_surface=False) for t in code_tasks]
-        if drive:
-            L += ["", "## Drive inbox",
-                  "Phone/web Chat saves ideas to the Drive folder 'Tether Inbox'. If your Google "
-                  "Drive tools are available, check it for new files, `remember` each one, then "
-                  "move it to 'Tether Inbox/imported'."]
         if unfiled_n:
             L += ["", f"({unfiled_n} unfiled ideas: recent_memories unfiled_only=true)"]
 
