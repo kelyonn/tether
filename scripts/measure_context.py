@@ -31,9 +31,7 @@ VERBS = ["Add", "Fix", "Refactor", "Document", "Test", "Speed up", "Remove", "Re
 
 
 def _sentence(rng: random.Random, words: int) -> str:
-    vocab = ("the request path caches results per user so the second call is cheap but invalidation "
-             "has to follow every write and the edge case is a deleted account whose rows linger "
-             "until the nightly sweep which we chose over a trigger because triggers hide work").split()
+    vocab = ["the", "request", "path", "caches", "results", "per", "user", "so", "the", "second", "call", "is", "cheap", "but", "invalidation", "has", "to", "follow", "every", "write", "and", "the", "edge", "case", "is", "a", "deleted", "account", "whose", "rows", "linger", "until", "the", "nightly", "sweep", "which", "we", "chose", "over", "a", "trigger", "because", "triggers", "hide", "work"]
     return " ".join(rng.choice(vocab) for _ in range(words)).capitalize() + "."
 
 
