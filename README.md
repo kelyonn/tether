@@ -26,11 +26,11 @@
 
 <table>
   <tr>
-    <td><sub>TO RESUME A PROJECT</sub><br><b>~1.4k tokens, not ~12k</b></td>
+    <td><sub>TO RESUME A PROJECT</sub><br><b>~1.2k tokens, not ~48k</b></td>
     <td><sub>STORAGE</sub><br><b>Local, on your machine</b></td>
     <td><sub>INTERFACE</sub><br><b>MCP server + CLI</b></td>
     <td><sub>SECRETS</sub><br><b>Refused on every write</b></td>
-    <td><sub>TESTS</sub><br><b>272</b></td>
+    <td><sub>TESTS</sub><br><b>329</b></td>
   </tr>
 </table>
 
@@ -58,14 +58,14 @@ flowchart LR
     cw["Cowork"] <--> mcp
     mcp["Tether<br/>MCP server"] <--> db[("local ledger<br/>decisions · tasks<br/>handoffs · ideas")]
     chat["Chat · Design"] -- "tether ctx / apply" --> db
-    db -- "one context pack<br/>~1.4k tokens" --> code
+    db -- "one context pack<br/>~1.2k tokens" --> code
     db <-. "journal per Mac<br/>iCloud" .-> mac2[("second Mac")]
 ```
 
 
 ## The context pack
 
-Every session opens with one compact pack: the goal, the status, what was handed to you, what changed since you were last here, open tasks, and active decisions. On a synthetic three-month project it is about 1.4k tokens, against about 12k for the full history. Closed tasks and superseded decisions are never re-read; they stay searchable.
+Every session opens with one compact pack: the goal, the status, what was handed to you, what changed since you were last here, open tasks, and active decisions. On a synthetic three-month project it is about 1.2k tokens, against about 48k for the full history ([`scripts/measure_context.py`](scripts/measure_context.py) reproduces both numbers). Closed tasks and superseded decisions are never re-read; they stay searchable.
 
 ```
 # Shop · tether [shop]
