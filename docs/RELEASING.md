@@ -8,7 +8,7 @@ Releases are tag-driven. Pushing a tag `vX.Y.Z` runs `.github/workflows/release.
 2. **Create the GitHub environment.** Repo, Settings, Environments, New environment, name it exactly `pypi`. Optionally add yourself as a required reviewer so each publish needs a click.
 3. **Register a pending trusted publisher on PyPI** (the project does not exist yet, so use the pending flow):
    - Sign in at https://pypi.org, then Account settings, Publishing, "Add a new pending publisher".
-   - PyPI project name: `tether-mcp`
+   - PyPI project name: `tether-ledger` (`tether-mcp` belongs to another project)
    - Owner: `kelyonn`
    - Repository name: `tether`
    - Workflow name: `release.yml`
@@ -28,7 +28,7 @@ No PyPI API token or repository secret is needed.
 5. `git push origin main`, wait for CI.
 6. `git tag vX.Y.Z && git push origin vX.Y.Z`.
 7. Watch the Actions run. If you configured a reviewer on the `pypi` environment, approve the publish.
-8. Verify: https://pypi.org/project/tether-mcp/, `uvx tether-mcp --help`, and the GitHub Release has the wheel, sdist and `tether.mcpb`.
+8. Verify: https://pypi.org/project/tether-ledger/, `uvx --from tether-ledger tether --help`, and the GitHub Release has the wheel, sdist and `tether.mcpb`.
 
 ## If something fails
 

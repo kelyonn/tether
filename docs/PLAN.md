@@ -180,7 +180,7 @@ Markdown mirror · `log_note` tool · project `brief` field (moves into attached
 | 8 | Live view | **Both** browser and terminal. The browser is **editable**. |
 | 9 | Extras | **Block secrets, two Macs, done notifications.** Other AI tools later. |
 | 10 | Cuts | Mirror, `log_note`, `brief`, paste-back. Remove after dogfooding. |
-| 11 | Name | **Final.** Product is Tether; the PyPI package is `tether-mcp` |
+| 11 | Name | **Final.** Product is Tether; the PyPI package is `tether-ledger` (`tether-mcp` is taken) |
 | 12 | Product shape | One product |
 
 **Decided 2026-11-13:**

@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+- PyPI package renamed to `tether-ledger`; `tether-mcp` is another author's project. The command is still `tether`.
+- Memories can be grouped by topic.
+- Dependabot now uses the uv ecosystem, so updates include `uv.lock`.
+
 ### Added
 
 - Auto-archive: memories and projects unused for 30 days are archived (checked when the store opens, at most every 12 hours, or by hand with `tether sweep [--dry-run]`). Asking for one again (recall, `get`, opening its project or folder) restores it, and it is archived again after 7 days of no use. Archiving by hand is never undone automatically. Tune with `archive_after_days` and `rearchive_after_days` in the config; `archive_after_days: 0` turns it off.

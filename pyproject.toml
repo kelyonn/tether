@@ -1,5 +1,5 @@
 [project]
-name = "tether-mcp"
+name = "tether-ledger"
 version = "0.4.0"
 description = "Local-first project state (decisions, tasks, handoffs) shared across Claude Code, Desktop, Cowork, Chat and Design."
 readme = "README.md"
