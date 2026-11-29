@@ -111,3 +111,62 @@ def test_cli_hook_entry_point(store, project, monkeypatch):
         {"tool_name": "Write", "cwd": root, "session_id": "z", "tool_input": {"file_path": f"{root}/n.md"}})))
     assert main(["hook", "post-edit"]) == 0
     assert activity(store, project["id"]) == ["edited n.md"]
+
+
+def run_event(monkeypatch, fn, payload):
+    monkeypatch.setattr("sys.stdin", io.StringIO(json.dumps(payload)))
+    return fn()
+
+
+def test_stop_flushes_edits_still_waiting_in_the_buffer(store, project, monkeypatch):
+    now = clock(monkeypatch)
+    root = project["root_path"]
+    pid = project["id"]
+    store.record_code_edit(pid, "s1", f"{root}/a.txt", root)
+    now[0] += 20
+    store.record_code_edit(pid, "s1", f"{root}/b.txt", root)       # buffered, not yet logged
+    assert activity(store, pid) == ["edited a.txt"]
+    assert run_event(monkeypatch, hooks.stop,
+                     {"cwd": root, "session_id": "s1"}) == 0
+    assert activity(store, pid)[0] == "edited b.txt"
+    run_event(monkeypatch, hooks.stop, {"cwd": root, "session_id": "s1"})
+    assert len(activity(store, pid)) == 2                           # nothing left to flush
+
+
+def test_stop_ignores_unbound_folders_and_bad_input(store, project, monkeypatch, tmp_path):
+    assert run_event(monkeypatch, hooks.stop, {"cwd": str(tmp_path / "x")}) == 0
+    monkeypatch.setattr("sys.stdin", io.StringIO("not json"))
+    assert hooks.stop() == 0
+
+
+class Spawned(list):
+    pass
+
+
+def test_git_commit_and_push_start_one_background_refresh(store, project, monkeypatch):
+    now = clock(monkeypatch)
+    spawned = Spawned()
+    monkeypatch.setattr(hooks.subprocess, "Popen", lambda cmd, **kw: spawned.append(cmd))
+    root = project["root_path"]
+    bash = lambda c: run_event(monkeypatch, hooks.post_bash,
+                               {"tool_name": "Bash", "cwd": root, "tool_input": {"command": c}})
+    assert bash("git commit -m 'x'") == 0
+    assert len(spawned) == 1 and spawned[0][-3:] == ["github", "-p", project["slug"]]
+    bash("git push origin main")                                    # within 30 seconds: skipped
+    assert len(spawned) == 1
+    now[0] += 60
+    bash("cd sub && git -C . push")
+    assert len(spawned) == 2
+
+
+def test_other_commands_and_unbound_folders_do_not_refresh(store, project, monkeypatch, tmp_path):
+    spawned = Spawned()
+    monkeypatch.setattr(hooks.subprocess, "Popen", lambda cmd, **kw: spawned.append(cmd))
+    root = project["root_path"]
+    run_event(monkeypatch, hooks.post_bash,
+              {"tool_name": "Bash", "cwd": root, "tool_input": {"command": "git status && ls"}})
+    run_event(monkeypatch, hooks.post_bash,
+              {"tool_name": "Edit", "cwd": root, "tool_input": {"command": "git commit"}})
+    run_event(monkeypatch, hooks.post_bash,
+              {"tool_name": "Bash", "cwd": str(tmp_path / "x"), "tool_input": {"command": "git push"}})
+    assert spawned == []

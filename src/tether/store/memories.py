@@ -10,13 +10,13 @@ from tether import secrets
 from tether.errors import TetherError
 from tether.store.base import StoreBase
 from tether.store.schema import *
-from tether.store.schema import _days, _jaccard, _kind, _surface, _tags, _words  # noqa: F401
+from tether.store.schema import _days, _jaccard, _kind, _surface, _tags, _topic, _words  # noqa: F401
 
 
 class MemoriesMixin(StoreBase):
     def add_memory(self, title: str, body: str = "", tags: str = "", surface: str = "cli",
                    pid: int | None = None, kind: str = "idea",
-                   summary: str = "") -> sqlite3.Row:
+                   summary: str = "", topic: str = "") -> sqlite3.Row:
         title = title.strip()
         if not title:
             raise TetherError("memory title is required")
@@ -25,9 +25,9 @@ class MemoriesMixin(StoreBase):
         with self.tx():
             cur = self.db.execute(
                 "INSERT INTO memories (project_id, title, body, tags, surface, kind, summary, "
-                "created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?)",
+                "topic, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?)",
                 (pid, title, body.strip(), _tags(tags), surface, _kind(kind),
-                 summary.strip()[:200], ts, ts))
+                 summary.strip()[:200], _topic(topic), ts, ts))
             mid = cast(int, cur.lastrowid)
             if pid:
                 self._log(pid, surface, "memory", f"m{mid}", f"saved memory: {title}")
@@ -44,7 +44,7 @@ class MemoriesMixin(StoreBase):
     def update_memory(self, mid: int, *, title: str | None = None, body: str | None = None,
                       append: str | None = None, tags: str | None = None,
                       kind: str | None = None, summary: str | None = None,
-                      surface: str = "cli") -> sqlite3.Row:
+                      topic: str | None = None, surface: str = "cli") -> sqlite3.Row:
         m = self.memory(mid)
         secrets.check(title, body, append, summary)
         fields: dict[str, Any] = {}
@@ -61,6 +61,8 @@ class MemoriesMixin(StoreBase):
             fields["kind"] = _kind(kind)
         if summary is not None:
             fields["summary"] = summary.strip()[:200]
+        if topic:
+            fields["topic"] = _topic(topic)
         if not fields:
             return m
         fields["updated_at"] = now()
@@ -82,6 +84,14 @@ class MemoriesMixin(StoreBase):
             self._log(pid, surface, "memory", f"m{mid}", f"attached memory: {m['title']}")
         self._changed(pid)
         return self.memory(mid)
+
+    def topic_mates(self, m: sqlite3.Row) -> list[sqlite3.Row]:
+        """Other live memories on the same topic, newest first."""
+        if not m["topic"]:
+            return []
+        return self.db.execute(
+            "SELECT * FROM memories WHERE topic=? AND id!=? AND archived=0 "
+            "ORDER BY updated_at DESC, id DESC", (m["topic"], m["id"])).fetchall()
 
     def archive_memory(self, mid: int, archived: bool = True) -> sqlite3.Row:
         self.memory(mid)

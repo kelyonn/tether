@@ -5,7 +5,10 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
+import subprocess
 import sys
+import time
 
 from tether import notify
 from tether.store import Store
@@ -98,6 +101,55 @@ def post_edit() -> int:
             return 0
         store.record_code_edit(row["id"], str(payload.get("session_id") or "session")[:12],
                                path, row["root_path"])
+    except Exception:
+        return 0
+    return 0
+
+
+def stop() -> int:
+    """End of every Claude Code turn: log edits still waiting in the throttle buffer, so
+    the project's activity is current when you look at it and nothing is lost if the
+    session ends. Only in folders bound to a project; every failure is silent."""
+    payload = _payload()
+    try:
+        store = Store()
+        row = store.project_for_path(payload.get("cwd") or os.getcwd())
+        if row:
+            store.flush_code_edits(row["id"], str(payload.get("session_id") or "session")[:12])
+    except Exception:
+        return 0
+    return 0
+
+
+GIT_CHANGE_RE = re.compile(r"\bgit\b[^;&|\n]*?\b(?:commit|push)\b")
+GIT_SYNC_EVERY = 30         # seconds between background GitHub refreshes per project
+
+
+def post_bash() -> int:
+    """After a `git commit` or `git push` in a bound folder, refresh that project's
+    GitHub state (branch, unpushed commits) in a detached background process, so the
+    status is right now instead of at the next 3-hour sync. Never waits for the network."""
+    payload = _payload()
+    if payload.get("tool_name") != "Bash":
+        return 0
+    command = (payload.get("tool_input") or {}).get("command") or ""
+    if not GIT_CHANGE_RE.search(command):
+        return 0
+    try:
+        store = Store()
+        row = store.project_for_path(payload.get("cwd") or os.getcwd())
+        if not row:
+            return 0
+        key = f"gitsync:{row['id']}"
+        last = store.db.execute("SELECT value FROM local_state WHERE key=?", (key,)).fetchone()
+        now = time.time()
+        if last and now - float(last["value"]) < GIT_SYNC_EVERY:
+            return 0
+        store.db.execute("INSERT INTO local_state (key, value) VALUES (?, ?) "
+                         "ON CONFLICT(key) DO UPDATE SET value=excluded.value", (key, str(now)))
+        subprocess.Popen([sys.executable, "-m", "tether", "github", "-p", row["slug"]],
+                         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                         stderr=subprocess.DEVNULL, start_new_session=True)
     except Exception:
         return 0
     return 0

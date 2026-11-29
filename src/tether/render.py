@@ -67,7 +67,8 @@ def memory_line(m: sqlite3.Row) -> str:
     where = m["project_slug"] if "project_slug" in m.keys() and m["project_slug"] else "unfiled"
     text = m["summary"] or clip(m["body"], 100)
     tags = f" #{m['tags'].replace(',', ' #')}" if m["tags"] else ""
-    line = f"- m{m['id']} [{m['kind']}] {clip(m['title'], 80)} ({where}, {ago(m['updated_at'])})"
+    topic = f" ◇{m['topic']}" if "topic" in m.keys() and m["topic"] else ""
+    line = f"- m{m['id']} [{m['kind']}] {clip(m['title'], 80)} ({where}, {ago(m['updated_at'])}){topic}"
     return line + (f" — {clip(text, 100)}" if text else "") + tags
 
 
@@ -235,6 +236,9 @@ def detail(store: Store, ref: str) -> str:
             L.append(f"summary: {r['summary']}")
         if r["body"]:
             L += ["", r["body"]]
+        mates = store.topic_mates(r)
+        if mates:
+            L += ["", f"Same topic ({r['topic']}):"] + [memory_line(x) for x in mates]
     else:
         L = [f"h{r['id']} [{r['status']}] {r['from_surface']} → {r['to_surface']}: {r['title']}",
              f"created {ago(r['created_at'])}"]

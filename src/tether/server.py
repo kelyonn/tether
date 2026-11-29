@@ -256,12 +256,15 @@ def build_server(store: Store | None = None) -> MCPServer:
                        kind: Literal["idea", "research", "spec", "decision-log", "bug",
                                      "todo-list", "note"] = "idea",
                        tags: list[str] | None = None, project: str | None = None,
-                       update_of: str | None = None, append: bool = True) -> str:
+                       update_of: str | None = None, append: bool = True,
+                       topic: str | None = None) -> str:
         """Save an idea, plan, research or spec so any other Claude surface can find it
         later. Works with no project. If `recall` found an idea on the same topic you must
         pass its id as `update_of` (m4) instead of saving a new one;
         `append` adds the body below the old one, otherwise it replaces it. Near-duplicates
-        are merged automatically; looser matches come back as "did you mean"."""
+        are merged automatically; looser matches come back as "did you mean". Give related
+        ideas (a spec and its research, notes, follow-ups) the same short `topic` slug so
+        they are grouped; reuse a topic already shown on a recalled idea."""
         sf = surface_of(None)
         # A project only when named, or when this folder is bound to one. Never the
         # "only project" fallback: an unrelated idea must not land in it.
@@ -277,7 +280,7 @@ def build_server(store: Store | None = None) -> MCPServer:
             old = run(store.memory, mid)
             row = run(store.update_memory, mid, title=title, body=None if append else body,
                       append=body if append else None, tags=tag_s or None, kind=kind,
-                      summary=summary or None, surface=sf)
+                      summary=summary or None, topic=topic, surface=sf)
             if pid and not old["project_id"]:
                 row = run(store.attach_memory, mid, pid, sf)
             return f"Updated m{row['id']}: {row['title']}"
@@ -285,15 +288,18 @@ def build_server(store: Store | None = None) -> MCPServer:
         if similar and similar[0][0] >= 0.6:
             m = similar[0][1]
             row = run(store.update_memory, m["id"], append=body, tags=tag_s or None,
-                      summary=summary or None, surface=sf)
+                      summary=summary or None, topic=topic, surface=sf)
             return f"Merged into existing m{row['id']}: {row['title']}"
-        row = run(store.add_memory, title, body, tag_s, sf, pid, kind, summary)
+        row = run(store.add_memory, title, body, tag_s, sf, pid, kind, summary, topic or "")
         if sf != "code":
-            notify.notify("Tether", f"New idea: {title}")
+            notify.notify("Tether", f"New idea: {title}", throttle="idea")
         msg = f"Saved m{row['id']}" + (f" in {store.project(pid)['slug']}" if pid else " (unfiled)")
         if similar:
             msg += ". Did you mean to update " + ", ".join(
                 f"m{m['id']} ({m['title']})" for _, m in similar) + "?"
+            tp = next((m["topic"] for _, m in similar if m["topic"]), "")
+            if tp and not topic:
+                msg += f" If it is related rather than the same, group it: topic={tp}."
         elif not pid:
             guess = store.suggest_project(row)
             if guess:

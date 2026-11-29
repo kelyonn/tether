@@ -9,6 +9,7 @@ Chat writes files like:
     summary: Swipe to save quotes
     project: query          (optional)
     update_of: m4           (optional)
+    topic: crosscheck       (optional: groups related ideas)
     ---
     ...body...
 
@@ -48,7 +49,8 @@ def parse(text: str, filename: str = "") -> dict:
     return {"title": title.strip(), "body": body, "kind": kind if kind in MEMORY_KINDS else "idea",
             "tags": meta.get("tags", ""), "summary": meta.get("summary", ""),
             "project": meta.get("project") or meta.get("maybe-project") or "",
-            "update_of": meta.get("update_of") or meta.get("update-of") or ""}
+            "update_of": meta.get("update_of") or meta.get("update-of") or "",
+            "topic": meta.get("topic", "")}
 
 
 def save(store: Store, item: dict, surface: str = "chat") -> str:
@@ -61,7 +63,8 @@ def save(store: Store, item: dict, surface: str = "chat") -> str:
         try:
             mid = parse_memory_id(item["update_of"])
             store.update_memory(mid, append=item["body"], tags=item["tags"] or None,
-                                summary=item["summary"] or None, surface=surface)
+                                summary=item["summary"] or None,
+                                topic=item["topic"] or None, surface=surface)
             return f"updated m{mid}: {item['title']}"
         except TetherError:
             pass  # stale id: fall through and save as new
@@ -69,10 +72,11 @@ def save(store: Store, item: dict, surface: str = "chat") -> str:
     if similar and similar[0][0] >= 0.6:
         m = similar[0][1]
         store.update_memory(m["id"], append=item["body"], tags=item["tags"] or None,
-                            summary=item["summary"] or None, surface=surface)
+                            summary=item["summary"] or None,
+                            topic=item["topic"] or None, surface=surface)
         return f"merged into m{m['id']}: {m['title']}"
     row = store.add_memory(item["title"], item["body"], item["tags"], surface, pid,
-                           item["kind"], item["summary"])
+                           item["kind"], item["summary"], item["topic"])
     return f"saved m{row['id']}: {row['title']}"
 
 
@@ -112,13 +116,17 @@ kind: <idea | research | spec | decision-log | bug | todo-list | note>
 tags: <a few comma-separated tags>
 summary: <one line>
 project: <slug of an existing project only if I named it, otherwise leave out>
+topic: <short-lowercase-slug shared by related ideas; reuse an existing file's topic>
 ---
 <the content. A quick thought is two lines; a long design session is a full write-up
 with options weighed, decisions, open questions and next steps.>
 
-Before creating a file, search "Tether Inbox" for one about the same idea and update that
-file instead of creating a duplicate. Skip small talk and one-off questions. Never put
-passwords, API keys or tokens in the file.
+The Drive connector can create files but cannot edit their contents, so never try to edit
+or overwrite an existing file. If the idea already has a file in "Tether Inbox" or in its
+"imported" subfolder, create a NEW file named <same-slug>-<YYYY-MM-DD>.md with the same
+title, containing only what is new or changed since the earlier file. Tether merges it
+into the existing idea when it imports, so this does not create a duplicate. Skip small
+talk and one-off questions. Never put passwords, API keys or tokens in the file.
 """
 
 

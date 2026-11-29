@@ -155,7 +155,9 @@ Save an idea, plan, research or spec so any other Claude surface can find it
 later. Works with no project. If `recall` found an idea on the same topic you must
 pass its id as `update_of` (m4) instead of saving a new one;
 `append` adds the body below the old one, otherwise it replaces it. Near-duplicates
-are merged automatically; looser matches come back as "did you mean".
+are merged automatically; looser matches come back as "did you mean". Give related
+ideas (a spec and its research, notes, follow-ups) the same short `topic` slug so
+they are grouped; reuse a topic already shown on a recalled idea.
 
 | Parameter | Type | Default |
 |---|---|---|
@@ -167,6 +169,7 @@ are merged automatically; looser matches come back as "did you mean".
 | `project` | string | none |
 | `update_of` | string | none |
 | `append` | boolean | `True` |
+| `topic` | string | none |
 
 ## `search`
 

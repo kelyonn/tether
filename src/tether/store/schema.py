@@ -10,7 +10,7 @@ from datetime import datetime, timezone
 from tether import config, sync
 from tether.errors import TetherError
 
-SCHEMA_VERSION = 6
+SCHEMA_VERSION = 7
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS projects (
@@ -180,6 +180,8 @@ MIGRATIONS = [
     """,
     # v6: ranked full-text search. A function, because SQLite without FTS5 must still open.
     setup_fts,
+    # v7: topic = a short slug that groups related memories (a spec, its research, its notes).
+    "ALTER TABLE memories ADD COLUMN topic TEXT NOT NULL DEFAULT ''",
 ]
 ARCHIVE_AFTER_DAYS = 30      # unused this long -> auto-archived
 REARCHIVE_AFTER_DAYS = 7     # unused this long after being restored -> archived again
@@ -280,6 +282,10 @@ def _tags(tags: str | list[str] | None) -> str:
     if isinstance(tags, list):
         tags = ",".join(tags)
     return ",".join(t.strip().lower() for t in (tags or "").split(",") if t.strip())
+
+
+def _topic(value: str | None) -> str:
+    return re.sub(r"[^a-z0-9]+", "-", (value or "").lower()).strip("-")[:40]
 
 
 def _surface(value: str | None) -> str:

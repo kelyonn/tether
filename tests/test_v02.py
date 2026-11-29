@@ -66,16 +66,20 @@ def test_promote(store, project):
         store.promote_task(t["id"])
 
 
-def test_install_adds_both_hooks_and_uninstalls(tmp_path):
+def test_install_adds_all_hooks_and_uninstalls(tmp_path):
     install.install_hook()
     hooks_cfg = json.loads(install.claude_settings_path().read_text())["hooks"]
-    assert set(hooks_cfg) == {"SessionStart", "PostToolUse"}
+    assert set(hooks_cfg) == {"SessionStart", "PostToolUse", "Stop"}
     matchers = [g["matcher"] for g in hooks_cfg["PostToolUse"]]
-    assert matchers == ["TaskCreate|TaskUpdate|TodoWrite", "Edit|Write|MultiEdit|NotebookEdit"]
+    assert matchers == ["TaskCreate|TaskUpdate|TodoWrite", "Edit|Write|MultiEdit|NotebookEdit",
+                        "Bash"]
     commands = [g["hooks"][0]["command"] for g in hooks_cfg["PostToolUse"]]
-    assert commands[0].endswith("hook post-tool-use") and commands[1].endswith("hook post-edit")
+    assert [c.rsplit(" ", 1)[1] for c in commands] == ["post-tool-use", "post-edit", "post-bash"]
+    assert "matcher" not in hooks_cfg["Stop"][0]
+    assert hooks_cfg["Stop"][0]["hooks"][0]["command"].endswith("hook stop")
     install.install_hook()  # idempotent
-    assert len(json.loads(install.claude_settings_path().read_text())["hooks"]["PostToolUse"]) == 2
+    cfg = json.loads(install.claude_settings_path().read_text())["hooks"]
+    assert len(cfg["PostToolUse"]) == 3 and len(cfg["Stop"]) == 1
     install.uninstall_hook()
     assert "hooks" not in json.loads(install.claude_settings_path().read_text())
 

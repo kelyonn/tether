@@ -139,11 +139,8 @@ class CoreMixin(StoreBase):
         t = _time.time()
         write = t - state["last"] >= self.EDIT_LOG_EVERY
         if write:
-            shown = ", ".join(files[:3]) + (f" and {len(files) - 3} more" if len(files) > 3 else "")
-            n = len(files)
-            summary = f"edited {shown}" if n <= 3 else f"edited {n} files: {shown}"
             with self.tx():
-                self._log(pid, "code", "code-activity", None, summary[:480])
+                self._log(pid, "code", "code-activity", None, self._edit_summary(files))
             state = {"last": t, "files": []}
         else:
             state["files"] = files[-50:]
@@ -153,6 +150,30 @@ class CoreMixin(StoreBase):
         if write:
             self._changed(pid)
         return write
+
+    @staticmethod
+    def _edit_summary(files: list[str]) -> str:
+        shown = ", ".join(files[:3]) + (f" and {len(files) - 3} more" if len(files) > 3 else "")
+        n = len(files)
+        return (f"edited {shown}" if n <= 3 else f"edited {n} files: {shown}")[:480]
+
+    def flush_code_edits(self, pid: int, session_id: str) -> bool:
+        """Log edits still waiting in the throttle buffer, so the last edits of a session
+        are not lost when it stops before the next batch. Returns True if an event was
+        written."""
+        import time as _time
+        key = f"edits:{pid}:{session_id}"
+        row = self.db.execute("SELECT value FROM local_state WHERE key=?", (key,)).fetchone()
+        state: dict[str, Any] = json.loads(row["value"]) if row else {}
+        files: list[str] = state.get("files") or []
+        if not files:
+            return False
+        with self.tx():
+            self._log(pid, "code", "code-activity", None, self._edit_summary(files))
+        self.db.execute("UPDATE local_state SET value=? WHERE key=?",
+                        (json.dumps({"last": _time.time(), "files": []}), key))
+        self._changed(pid)
+        return True
 
     def events(self, pid: int, limit: int = 20, after_id: int = 0) -> list[sqlite3.Row]:
         return self.db.execute(

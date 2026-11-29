@@ -164,6 +164,10 @@ HOOKS = [
      "mirrors Claude Code's own tasks into Tether"),
     ("PostToolUse", "Edit|Write|MultiEdit|NotebookEdit", 5, "post-edit",
      "notes that Code is editing files, so the project shows as live"),
+    ("PostToolUse", "Bash", 5, "post-bash",
+     "refreshes GitHub state right after a git commit or push"),
+    ("Stop", "", 5, "stop",
+     "logs the last edits of each turn so the live view is current"),
 ]
 
 
@@ -175,14 +179,16 @@ def install_hook(dry_run: bool = False) -> Result:
         groups[:] = [g for g in groups if not _is_our_hook_group(g)]
         for ev, matcher, timeout, name, _ in HOOKS:
             if ev == event:
-                groups.append({"matcher": matcher,
-                               "hooks": [{"type": "command", "command": hook_command(name),
-                                          "timeout": timeout}]})
+                group: dict[str, Any] = {"hooks": [{"type": "command", "command": hook_command(name),
+                                                    "timeout": timeout}]}
+                if matcher:                                  # Stop takes no matcher
+                    group = {"matcher": matcher, **group}
+                groups.append(group)
     if not dry_run:
         _write_json(path, data)
     return Result("Claude Code hooks", "would add" if dry_run else "added",
-                  f"SessionStart + PostToolUse in {path}: loads context, syncs Code's tasks, "
-                  "notes edit activity")
+                  f"SessionStart, PostToolUse and Stop in {path}: loads context, syncs Code's "
+                  "tasks, notes edit activity, refreshes git state")
 
 
 def uninstall_hook(dry_run: bool = False) -> Result:
