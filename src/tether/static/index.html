@@ -4,25 +4,27 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Tether</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2214%22%20fill%3D%22%230c0a09%22/%3E%3Cpath%20d%3D%22M32%2032C39.5%2015%2056%2015%2056%2032C56%2049%2039.5%2049%2032%2032C24.5%2015%208%2015%208%2032C8%2049%2024.5%2049%2032%2032%22%20fill%3D%22none%22%20stroke%3D%22%23f6efe9%22%20stroke-width%3D%225%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22/%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%2232%22%20r%3D%224.5%22%20fill%3D%22%23e8a87c%22/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2064%2064%22%3E%3Crect%20width=%2264%22%20height=%2264%22%20rx=%226%22%20fill=%22%231d3fd8%22/%3E%3Cpath%20d=%22M0%2016H64M0%2032H64M0%2048H64M16%200V64M32%200V64M48%200V64%22%20stroke=%22%23ffffff%22%20stroke-opacity=%22.14%22%20stroke-width=%221%22/%3E%3Cpath%20d=%22M5%2011V5H11M53%205H59V11M59%2053V59H53M11%2059H5V53%22%20fill=%22none%22%20stroke=%22%23ffffff%22%20stroke-width=%222%22/%3E%3Cpath%20d=%22M32%2032C39.5%2015%2056%2015%2056%2032C56%2049%2039.5%2049%2032%2032C24.5%2015%208%2015%208%2032C8%2049%2024.5%2049%2032%2032%22%20fill=%22none%22%20stroke=%22%23ffffff%22%20stroke-width=%224.5%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22/%3E%3Ccircle%20cx=%2232%22%20cy=%2232%22%20r=%225%22%20fill=%22%23ff6a13%22%20stroke=%22%231d3fd8%22%20stroke-width=%221.5%22/%3E%3C/svg%3E">
 <style>
 :root{
-  --bg:#f7f7f5;--panel:#ffffff;--sunken:#f1f0ed;--hover:#efeeea;--line:#e7e6e2;--line-2:#dcdbd6;
-  --ink:#1b1b1a;--ink-2:#5c5b56;--ink-3:#8c8b85;--ink-4:#b4b3ad;
-  --accent:#4b4fd6;--accent-soft:#ececfd;--accent-ink:#3a3dbf;
-  --amber:#c27c0e;--amber-soft:#fbf1df;--green:#2f8f5b;--green-soft:#e4f3ea;--red:#c94a3b;--red-soft:#fbe9e6;
-  --s-code:#6e56cf;--s-chat:#12a594;--s-cli:#8c8b85;--s-desktop:#3e63dd;--s-design:#d6409f;--s-cowork:#e5484d;
-  --shadow:0 1px 2px rgba(20,20,15,.04),0 1px 1px rgba(20,20,15,.03);
-  --shadow-lg:0 12px 40px -8px rgba(20,20,15,.18),0 2px 6px rgba(20,20,15,.06);
-  --r:8px;--sans:-apple-system,BlinkMacSystemFont,"SF Pro Text","Inter","Segoe UI",system-ui,sans-serif;
-  --mono:ui-monospace,"SF Mono","JetBrains Mono",Menlo,monospace;
+  --bg:#f6f8ff;--panel:#ffffff;--sunken:#eef1fc;--hover:#e8ecfb;--line:#cdd5f0;--line-2:#9fb0ea;
+  --ink:#0c1330;--ink-2:#39405e;--ink-3:#6b7394;--ink-4:#a3abc9;
+  --accent:#1d3fd8;--accent-soft:#e3e9ff;--accent-ink:#1d3fd8;--orange:#ff6a13;
+  --amber:#d9620f;--amber-soft:#fff0e4;--green:#1f8a5a;--green-soft:#e1f4ea;--red:#d33a2c;--red-soft:#fde9e6;
+  --s-code:#6e56cf;--s-chat:#12a594;--s-cli:#6b7394;--s-desktop:#3e63dd;--s-design:#d6409f;--s-cowork:#e5484d;
+  --grid:rgba(29,63,216,.07);
+  --shadow:none;
+  --shadow-lg:6px 6px 0 rgba(12,19,48,.14);
+  --r:3px;--sans:"Space Grotesk",-apple-system,BlinkMacSystemFont,"SF Pro Text","Inter","Segoe UI",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,"SF Mono",Menlo,monospace;
 }
 @media (prefers-color-scheme:dark){:root{
-  --bg:#111110;--panel:#191918;--sunken:#151514;--hover:#222221;--line:#262624;--line-2:#323230;
-  --ink:#ededeb;--ink-2:#a3a29c;--ink-3:#73726d;--ink-4:#4f4e4a;
-  --accent:#8b8ff5;--accent-soft:#23243f;--accent-ink:#a9acff;
-  --amber:#e3a33b;--amber-soft:#2d2414;--green:#4cc38a;--green-soft:#15291f;--red:#f0705f;--red-soft:#2f1814;
-  --shadow:0 1px 2px rgba(0,0,0,.3);--shadow-lg:0 16px 48px -8px rgba(0,0,0,.6),0 2px 8px rgba(0,0,0,.4);
+  --bg:#0f2a8a;--panel:#13319c;--sunken:#112d92;--hover:#1a3aa8;--line:#3653c4;--line-2:#5a78dc;
+  --ink:#ffffff;--ink-2:#d3dcff;--ink-3:#9fb0ea;--ink-4:#6f86de;
+  --accent:#ffffff;--accent-soft:#2346bd;--accent-ink:#ffffff;--orange:#ff8a3d;
+  --amber:#ffa35c;--amber-soft:#3a2f5c;--green:#5fe0a1;--green-soft:#17407a;--red:#ff8b7d;--red-soft:#43306b;
+  --grid:rgba(255,255,255,.06);
+  --shadow:none;--shadow-lg:6px 6px 0 rgba(4,10,40,.45);
 }}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%}
@@ -280,6 +282,24 @@ textarea.body:focus{border-color:var(--accent)}
   .handoff{flex-wrap:wrap}.handoff .acts{width:100%;margin-left:40px}
   .statusline .meta .mono{display:none}
 }
+
+/* blueprint: square corners, drawn lines, grid paper */
+main{background-color:var(--bg);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:24px 24px}
+aside{border-right:1.5px solid var(--line-2)}
+.card,.list,.pal,.status-pill,.search-btn,.capture input,.inline-input,textarea.body,.md pre,select.sel{border-radius:var(--r)}
+.card,.list{border-width:1.5px}
+.btn,.chip,.suggest,.icon-btn,.nav,.qrow,.pal-item,.group-h,.idea-mini,.toast,.mac,.kind,kbd,.handoff .ic,.prio,.md code{border-radius:2px}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--bg)}
+.nav.on{background:var(--hover);box-shadow:inset 3px 0 0 var(--orange)}
+.sec-h{font-family:var(--mono);font-size:11px;text-transform:uppercase;letter-spacing:.08em}
+.sec-h .n{color:var(--orange)}
+h1{font-weight:700;letter-spacing:-.03em}
+.crumb,.meta,.ago,.facts{font-family:var(--mono);font-size:11.5px}
+.pcard:hover,.list .row:hover{background:var(--sunken)}
+.pcard:hover{border-color:var(--accent)}
+.handoff{border-style:dashed;border-color:var(--accent)}
+.drawer{border-left:1.5px solid var(--accent)}
+::selection{background:var(--orange);color:#fff}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -331,7 +351,7 @@ const I = {
   plus:'<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 3v10M3 8h10"/></svg>',
   hand:'<svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 8h8M7 4.5 10.5 8 7 11.5M13.5 3v10"/></svg>',
   archive:'<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="2" y="3" width="12" height="3" rx=".5"/><path d="M3 6v7h10V6M6.5 9h3"/></svg>',
-  logo:'<svg width="24" height="24" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#0c0a09" stroke="rgba(128,120,112,.35)" stroke-width="2"/><path d="M32 32C39.5 15 56 15 56 32C56 49 39.5 49 32 32C24.5 15 8 15 8 32C8 49 24.5 49 32 32" fill="none" stroke="#f6efe9" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="32" cy="32" r="4.5" fill="#e8a87c"/></svg>',
+  logo:'<svg width="24" height="24" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="6" fill="#1d3fd8"/><path d="M0 16H64M0 32H64M0 48H64M16 0V64M32 0V64M48 0V64" stroke="#ffffff" stroke-opacity=".14" stroke-width="1"/><path d="M5 11V5H11M53 5H59V11M59 53V59H53M11 59H5V53" fill="none" stroke="#ffffff" stroke-width="2"/><path d="M32 32C39.5 15 56 15 56 32C56 49 39.5 49 32 32C24.5 15 8 15 8 32C8 49 24.5 49 32 32" fill="none" stroke="#ffffff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="32" cy="32" r="5" fill="#ff6a13" stroke="#1d3fd8" stroke-width="1.5"/></svg>',
 };
 function stIcon(s){
   if (s==="done") return '<svg width="16" height="16" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7" fill="var(--green)"/><path d="m5 8.2 2 2 4-4.2" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
