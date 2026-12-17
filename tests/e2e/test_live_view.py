@@ -1,5 +1,7 @@
 """The live view in a real browser: navigation, focus, editing and keyboard use."""
 
+from urllib.parse import unquote
+
 from playwright.sync_api import expect
 
 
@@ -204,11 +206,17 @@ def test_sidebar_folds_quiet_projects_but_keeps_the_current_one(page, seeded):
     assert side_projects(page) == ["Alpha", "Beta", "Idle 3"]        # the open page stays visible
 
 
+THREAD = "M32 32C39.5 15 56 15 56 32C56 49 39.5 49 32 32C24.5 15 8 15 8 32C8 49 24.5 49 32 32"
+
+
 def test_brand_mark_and_favicon_are_the_thread_logo(page):
-    expect(page.locator("#side .brand svg path")).to_have_count(1)
-    expect(page.locator("#side .brand svg circle")).to_have_count(1)         # the amber knot
+    mark = page.locator("#side .brand svg")
+    expect(mark.locator(f'path[d="{THREAD}"]')).to_have_count(1)            # the thread
+    expect(mark.locator('circle[fill="#ff6a13"]')).to_have_count(1)         # the orange knot
     icon = page.locator("link[rel=icon]").get_attribute("href")
-    assert icon.startswith("data:image/svg+xml,") and "e8a87c" in icon
+    assert icon.startswith("data:image/svg+xml,")
+    svg = unquote(icon.removeprefix("data:image/svg+xml,"))
+    assert THREAD in svg and "#ff6a13" in svg
 
 
 def test_recent_edits_show_the_project_as_live_with_the_edit_in_the_feed(page, seeded):
