@@ -8,7 +8,7 @@ def side_projects(page):
 
 
 def test_overview_shows_every_active_project(page):
-    expect(page.locator(".pcard")).to_have_count(2)
+    expect(page.locator(".prow")).to_have_count(2)
     assert side_projects(page) == ["Alpha", "Beta"]
     assert page.js_errors == []
 
@@ -18,9 +18,9 @@ def test_focus_narrows_everything_and_show_all_restores_it(page):
     page.get_by_role("button", name="Focus on this").click()
     assert side_projects(page) == ["Alpha"]
     page.locator("#side a.nav", has_text="Overview").click()
-    expect(page.locator(".pcard")).to_have_count(1)
+    expect(page.locator(".prow")).to_have_count(1)
     page.get_by_role("button", name="Focused · show all 2").click()
-    expect(page.locator(".pcard")).to_have_count(2)
+    expect(page.locator(".prow")).to_have_count(2)
     assert side_projects(page) == ["Alpha", "Beta"]
 
 
@@ -78,7 +78,7 @@ def test_unknown_project_shows_a_friendly_message(page):
 
 def test_page_works_at_phone_width(page):
     page.set_viewport_size({"width": 390, "height": 800})
-    expect(page.locator(".pcard").first).to_be_visible()
+    expect(page.locator(".prow").first).to_be_visible()
     overflow = page.evaluate("document.documentElement.scrollWidth - window.innerWidth")
     assert overflow <= 1
 
@@ -93,7 +93,7 @@ def test_keyboard_shortcuts(page):
     expect(page.locator("#newidea")).to_be_visible()
     page.keyboard.press("g")
     page.keyboard.press("o")
-    expect(page.locator(".pcard").first).to_be_visible()
+    expect(page.locator(".prow").first).to_be_visible()
     page.keyboard.press("c")
     expect(page.locator("#newidea")).to_be_focused()
     page.keyboard.press("Escape")
@@ -140,7 +140,7 @@ def test_overview_separates_active_projects_from_quiet_ones(page, seeded):
     seeded.create_project("Sleepy", "nothing open here")
     page.reload()
     page.wait_for_selector("#side .brand")
-    expect(page.locator(".pcard")).to_have_count(2)                 # alpha and beta have tasks
+    expect(page.locator(".prow")).to_have_count(2)                 # alpha and beta have tasks
     expect(page.locator(".qrow")).to_have_count(1)                  # sleepy sits in the quiet list
     expect(page.locator(".qrow")).to_contain_text("Sleepy")
     expect(page.locator("body")).to_contain_text("Quiet")
@@ -153,7 +153,7 @@ def test_a_card_shows_what_is_happening_in_the_project(page, seeded):
     seeded.add_task(pid, "urgent thing", priority=1)
     page.reload()
     page.wait_for_selector("#side .brand")
-    card = page.locator(".pcard", has_text="Alpha")
+    card = page.locator(".prow", has_text="Alpha")
     expect(card).to_contain_text("In progress")
     expect(card).to_contain_text("alpha task one")
     expect(card).to_contain_text("2 open")
@@ -168,14 +168,14 @@ def test_long_lists_collapse_and_expand(page, seeded):
         seeded.create_project(f"Idle {i}", "g")
     page.reload()
     page.wait_for_selector("#side .brand")
-    expect(page.locator(".pcard")).to_have_count(8)
+    expect(page.locator(".prow")).to_have_count(8)
     expect(page.locator(".qrow")).to_have_count(9)
     page.get_by_role("button", name="Show all 14 with open work").click()
-    expect(page.locator(".pcard")).to_have_count(14)
+    expect(page.locator(".prow")).to_have_count(14)
     page.get_by_role("button", name="Show all 14 quiet projects").click()
     expect(page.locator(".qrow")).to_have_count(14)
     page.get_by_role("button", name="Show fewer").first.click()
-    expect(page.locator(".pcard")).to_have_count(8)
+    expect(page.locator(".prow")).to_have_count(8)
 
 
 def test_project_page_has_a_facts_strip(page, seeded):
@@ -216,7 +216,7 @@ def test_recent_edits_show_the_project_as_live_with_the_edit_in_the_feed(page, s
     seeded.record_code_edit(p["id"], "s1", "/x/alpha/logo.svg", None)
     page.reload()
     page.wait_for_selector("#side .brand")
-    expect(page.locator(".pcard", has_text="Alpha")).to_contain_text("Code working")
+    expect(page.locator(".prow", has_text="Alpha")).to_contain_text("Code working")
     expect(page.locator("body")).to_contain_text("edited logo.svg")
 
 
