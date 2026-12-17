@@ -590,7 +590,7 @@ function viewHome(){
     </div></div>`;
 }
 const WEAVE = ["code","desktop","cowork","chat","design","cli"];
-function weaveFig(ps){
+function weaveFig(ps, one){
   const evs = ps.flatMap(p=>p.events).sort((a,b)=>b.ts.localeCompare(a.ts)||b.id-a.id);
   const live = ps.filter(p=>p.code_doing||p.code_live);
   const open = ps.reduce((n,p)=>n+pstats(p).open.length,0), done = ps.reduce((n,p)=>n+(p.done_count||0),0);
@@ -598,26 +598,30 @@ function weaveFig(ps){
   const rows = WEAVE.map((sf,i)=>{
     const y = ys[i], ey = 110+i*6, d = `M200 ${y} C430 ${y}, 520 ${ey}, 720 ${ey} L800 ${ey}`;
     const e = evs.find(x=>x.surface===sf), on = sf==="code" && live.length>0;
-    const what = on ? `working in ${live[0].name}` : e ? `${(proj(e.project)||{}).name||e.project} · ${e.ago.replace(" ago","")}` : "no activity yet";
+    const what = on ? (one ? "working now" : `working in ${live[0].name}`) : e ? `${one ? (e.text.length>17?e.text.slice(0,16)+"…":e.text) : (proj(e.project)||{}).name||e.project} · ${e.ago.replace(" ago","")}` : "no activity yet";
     return `<path d="${d}" class="wv-under"/><path d="${d}" class="wv-line${on?" on":""}"/>${e||on?`<path d="${d}" class="wv-run${on?" on":""}" style="animation-delay:-${(i*0.6).toFixed(1)}s"/>`:""}
       <rect x="180" y="${y-9}" width="18" height="18" class="wv-node"/><rect x="185" y="${y-4}" width="8" height="8" class="wv-dot${on?" on":""}"/>
       <text x="168" y="${y-1}" text-anchor="end" class="wv-name">${esc(SURF[sf])}</text><text x="168" y="${y+13}" text-anchor="end" class="wv-what${on?" on":""}">${esc(what.length>26?what.slice(0,25)+"…":what)}</text>`;
   }).join("");
   const band = Array.from({length:10},(_,k)=>`<rect x="${806+k*14}" y="96" width="8" height="58" class="wv-band${k%2?" h":""}" style="animation-delay:-${(k*0.15).toFixed(2)}s"/>`).join("");
-  return `<div class="card fig"><div class="sec-h">Fig. 1 · Who touched the ledger last</div>
+  return `<div class="card fig"><div class="sec-h">Fig. 1 · Who touched ${one?esc(one.name):"the ledger"} last</div>
     <svg viewBox="0 0 1100 250" role="img" aria-label="Each Claude surface as a thread into the ledger, with what it did last">
       <defs><pattern id="wv-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0V6" style="stroke:var(--accent);stroke-width:2"/></pattern></defs>
       ${rows}${band}
       <rect x="950" y="70" width="140" height="110" class="wv-ledger"/>
       <text x="1020" y="104" text-anchor="middle" class="wv-l1">LEDGER</text>
       <text x="1020" y="138" text-anchor="middle" class="wv-l2">${open} open</text>
-      <text x="1020" y="162" text-anchor="middle" class="wv-l1">${done} done · ${plural(S.inbox.length,"idea")}</text>
+      <text x="1020" y="162" text-anchor="middle" class="wv-l1">${done} done · ${plural(one?one.ideas.length:S.inbox.length,"idea")}</text>
     </svg></div>`;
 }
 function titleBlock(ps){
   const last = ps.flatMap(p=>p.events).sort((a,b)=>b.ts.localeCompare(a.ts))[0];
   const mac = S.sync && S.sync.machine ? macName(S.sync.machine) : "this Mac";
   return `<div class="tblock"><div>Tether · live view</div><div>Sheet 01 · overview</div><div>Mac · ${esc(mac)}</div><div>Rev · ${esc(last?last.ago:"no changes yet")}</div></div>`;
+}
+function projBlock(p){
+  const last = p.events[0], folder = p.root ? p.root.split("/").filter(Boolean).pop() : "none";
+  return `<div class="tblock"><div>Tether · ${esc(p.slug)}</div><div>Sheet 02 · project</div><div title="${esc(p.root||"")}">Folder · ${esc(folder)}</div><div>Rev · ${esc(last?last.ago:"no changes yet")}</div></div>`;
 }
 function partRow(p,i){
   const s = pstats(p), n = s.doing[0] || s.next, live = p.code_doing||p.code_live;
@@ -682,14 +686,15 @@ function viewProject(p){
   const done = p.tasks.filter(t=>t.status==="done");
   return `<div class="page">
     <div class="crumb"><a href="#/">Overview</a><span>/</span><span>${esc(p.slug)}</span></div>
-    <h1>${esc(p.name)}</h1>
-    <div class="goal"><span class="edit-hint" data-act="edit-goal" title="Click to edit the goal">${p.goal?esc(p.goal):'<span class="muted">Add a goal…</span>'}</span></div>
+    <div class="sheet-head"><div><h1>${esc(p.name)}</h1>
+    <div class="goal"><span class="edit-hint" data-act="edit-goal" title="Click to edit the goal">${p.goal?esc(p.goal):'<span class="muted">Add a goal…</span>'}</span></div></div>${projBlock(p)}</div>
     <div class="statusline">
       <button class="status-pill" data-act="edit-status" title="Set where things stand now"><span class="muted">Status</span><b>${esc(p.status||"Not set")}</b></button>
       <button class="btn sm" data-act="${focus===p.slug?"unfocus":"focus"}" data-p="${esc(p.slug)}" title="${focus===p.slug?"Show every active project again":"Show only this project in the sidebar and overview"}">${focus===p.slug?"Focused · show all":"Focus on this"}</button>
       <div class="meta">${p.root?`<span class="mono" title="${esc(p.root)}">${esc(home(p.root))}</span>`:""}<span>Updated ${esc(p.updated)}</span></div>
     </div>
     ${factsStrip(p)}
+    ${weaveFig([p], p)}
     <div class="grid"><div class="stack">
       ${liveCard(p)}
       ${p.handoffs.map(h=>`<div class="card handoff"><div class="ic">${I.hand}</div><div style="min-width:0;flex:1">
