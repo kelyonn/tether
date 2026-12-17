@@ -301,6 +301,39 @@ h1{font-weight:700;letter-spacing:-.03em}
 .drawer{border-left:1.5px solid var(--accent)}
 ::selection{background:var(--orange);color:#fff}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* drawing sheet overview */
+.sheet-head{display:flex;align-items:flex-end;gap:24px;flex-wrap:wrap}
+.sheet-head>div:first-child{flex:1;min-width:260px}
+.tblock{width:340px;border:1.5px solid var(--ink);display:grid;grid-template-columns:1fr 1fr;font:11px var(--mono);color:var(--ink-2);text-transform:uppercase;letter-spacing:.04em}
+.tblock div{padding:7px 10px;border-color:var(--ink);border-style:solid;border-width:0}
+.tblock div:nth-child(1),.tblock div:nth-child(3){border-right-width:1px}
+.tblock div:nth-child(1),.tblock div:nth-child(2){border-bottom-width:1px}
+.card.fig{margin-top:22px;padding:16px 20px 10px}
+.fig svg{display:block;width:100%;height:auto}
+.wv-under{fill:none;stroke:var(--line);stroke-width:6}
+.wv-line{fill:none;stroke:var(--accent);stroke-width:1.5}.wv-line.on{stroke-width:2.5}
+.wv-run{fill:none;stroke:var(--orange);stroke-width:5;stroke-dasharray:22 878;animation:wv-r 3.2s linear infinite}.wv-run.on{animation-duration:1.8s}
+@keyframes wv-r{from{stroke-dashoffset:900}to{stroke-dashoffset:0}}
+.wv-node{fill:var(--panel);stroke:var(--accent);stroke-width:2}.wv-dot{fill:var(--accent)}.wv-dot.on{fill:var(--orange)}
+.wv-name{font:700 14px var(--sans);fill:var(--ink)}.wv-what{font:10.5px var(--mono);fill:var(--ink-3)}.wv-what.on{fill:var(--amber)}
+.wv-band{fill:var(--accent);animation:wv-p 2.6s ease-in-out infinite}.wv-band.h{fill:url(#wv-hatch)}
+@keyframes wv-p{50%{opacity:.45}}
+.wv-ledger{fill:var(--accent)}.wv-l1{font:11px var(--mono);fill:var(--panel);letter-spacing:1px}.wv-l2{font:700 28px var(--sans);fill:var(--panel)}
+.card.parts{overflow-x:auto}
+.parts table{width:100%;border-collapse:collapse;font-size:13.5px}
+.parts th{padding:9px 12px;text-align:left;font:500 10.5px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3);background:var(--sunken)}
+.parts td{padding:10px 12px;border-top:1px solid var(--line);vertical-align:middle}
+.parts .r{text-align:right}
+.parts tr.pcard{cursor:pointer;transition:background .15s}.parts tr.pcard:hover{background:var(--hover)}
+.parts .no{font-family:var(--mono);color:var(--ink-3);width:44px}
+.parts .pname{display:inline-flex;align-items:center;gap:8px;font-weight:700;color:var(--ink);text-decoration:none;white-space:nowrap}
+.parts .livepill{margin-left:10px}
+.parts .now{max-width:340px}
+.parts .nowlbl{font:500 10.5px var(--mono);text-transform:uppercase;color:var(--ink-3);margin-right:6px}.parts .nowlbl.doing{color:var(--amber)}
+.parts .pchips{display:flex;flex-wrap:wrap;gap:5px}
+.parts .ago{font-family:var(--mono);color:var(--ink-3);white-space:nowrap}
+@media (prefers-reduced-motion:reduce){.wv-run,.wv-band{animation:none}}
 </style>
 </head>
 <body>
@@ -538,9 +571,11 @@ function viewHome(){
   const events = ps.flatMap(p=>p.events).sort((a,b)=>b.ts.localeCompare(a.ts)||b.id-a.id).slice(0,8);
   const showAct = openGroups.activeAll ? act : act.slice(0,CARDS), showQ = openGroups.quietAll ? quiet : quiet.slice(0,ROWS);
   return `<div class="page">
-    <h1>Overview</h1><div class="h-sub">${sub}</div>
-    ${!ps.length ? emptyStart() : ""}
-    ${act.length ? `<div class="pcards">${showAct.map(pcard).join("")}</div>
+    <div class="sheet-head"><div><h1>Overview</h1><div class="h-sub">${sub}</div></div>${titleBlock(ps)}</div>
+    ${!ps.length ? emptyStart() : weaveFig(ps)}
+    ${act.length ? `<div class="sec-h" style="margin-top:28px">Parts list · projects <span class="n">${act.length}</span><span class="sp"></span></div>
+      <div class="card parts"><table><thead><tr><th scope="col">No.</th><th scope="col">Project</th><th scope="col">Now</th><th scope="col">Load</th><th scope="col" class="r">Active</th></tr></thead>
+      <tbody>${showAct.map((p,i)=>partRow(p,i)).join("")}</tbody></table></div>
       ${act.length>CARDS?`<button class="sec-more" data-act="toggle" data-g="activeAll">${openGroups.activeAll?"Show fewer":`Show all ${act.length} with open work`}</button>`:""}` : (ps.length?`<div class="card empty" style="margin-top:24px">Nothing is open in any project. Add a task from a project page, or let a Claude session add them.</div>`:"")}
     ${quiet.length ? `<div class="sec-h" style="margin-top:32px">Quiet <span class="n">${quiet.length}</span><span class="sp"></span></div>
       <div class="qgrid">${showQ.map(qrow).join("")}</div>
@@ -553,6 +588,46 @@ function viewHome(){
         <div class="tl">${events.map(e=>evRow(e,true)).join("") || `<div class="empty">No activity yet.</div>`}</div>
       </section>
     </div></div>`;
+}
+const WEAVE = ["code","desktop","cowork","chat","design","cli"];
+function weaveFig(ps){
+  const evs = ps.flatMap(p=>p.events).sort((a,b)=>b.ts.localeCompare(a.ts)||b.id-a.id);
+  const live = ps.filter(p=>p.code_doing||p.code_live);
+  const open = ps.reduce((n,p)=>n+pstats(p).open.length,0), done = ps.reduce((n,p)=>n+(p.done_count||0),0);
+  const ys = [30,68,106,144,182,220];
+  const rows = WEAVE.map((sf,i)=>{
+    const y = ys[i], ey = 110+i*6, d = `M200 ${y} C430 ${y}, 520 ${ey}, 720 ${ey} L800 ${ey}`;
+    const e = evs.find(x=>x.surface===sf), on = sf==="code" && live.length>0;
+    const what = on ? `working in ${live[0].name}` : e ? `${(proj(e.project)||{}).name||e.project} · ${e.ago.replace(" ago","")}` : "no activity yet";
+    return `<path d="${d}" class="wv-under"/><path d="${d}" class="wv-line${on?" on":""}"/>${e||on?`<path d="${d}" class="wv-run${on?" on":""}" style="animation-delay:-${(i*0.6).toFixed(1)}s"/>`:""}
+      <rect x="180" y="${y-9}" width="18" height="18" class="wv-node"/><rect x="185" y="${y-4}" width="8" height="8" class="wv-dot${on?" on":""}"/>
+      <text x="168" y="${y-1}" text-anchor="end" class="wv-name">${esc(SURF[sf])}</text><text x="168" y="${y+13}" text-anchor="end" class="wv-what${on?" on":""}">${esc(what.length>26?what.slice(0,25)+"…":what)}</text>`;
+  }).join("");
+  const band = Array.from({length:10},(_,k)=>`<rect x="${806+k*14}" y="96" width="8" height="58" class="wv-band${k%2?" h":""}" style="animation-delay:-${(k*0.15).toFixed(2)}s"/>`).join("");
+  return `<div class="card fig"><div class="sec-h">Fig. 1 · Who touched the ledger last</div>
+    <svg viewBox="0 0 1100 250" role="img" aria-label="Each Claude surface as a thread into the ledger, with what it did last">
+      <defs><pattern id="wv-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0V6" style="stroke:var(--accent);stroke-width:2"/></pattern></defs>
+      ${rows}${band}
+      <rect x="950" y="70" width="140" height="110" class="wv-ledger"/>
+      <text x="1020" y="104" text-anchor="middle" class="wv-l1">LEDGER</text>
+      <text x="1020" y="138" text-anchor="middle" class="wv-l2">${open} open</text>
+      <text x="1020" y="162" text-anchor="middle" class="wv-l1">${done} done · ${plural(S.inbox.length,"idea")}</text>
+    </svg></div>`;
+}
+function titleBlock(ps){
+  const last = ps.flatMap(p=>p.events).sort((a,b)=>b.ts.localeCompare(a.ts))[0];
+  const mac = S.sync && S.sync.machine ? macName(S.sync.machine) : "this Mac";
+  return `<div class="tblock"><div>Tether · live view</div><div>Sheet 01 · overview</div><div>Mac · ${esc(mac)}</div><div>Rev · ${esc(last?last.ago:"no changes yet")}</div></div>`;
+}
+function partRow(p,i){
+  const s = pstats(p), n = s.doing[0] || s.next, live = p.code_doing||p.code_live;
+  const now = n ? `<span class="nowlbl ${n.status==="doing"?"doing":""}">${n.status==="doing"?"In progress":s.p1.length?"Next":"Up next"}</span>${esc(n.title)}` : `<span class="muted">${esc(p.status||p.goal||"No status yet")}</span>`;
+  return `<tr class="pcard" data-href="#/p/${encodeURIComponent(p.slug)}">
+    <td class="no">${String(i+1).padStart(2,"0")}</td>
+    <td><a class="pname" href="#/p/${encodeURIComponent(p.slug)}"><span class="pdot" style="background:${pcolor(p.slug)}"></span>${esc(p.name)}</a>${live?`<span class="livepill"><span class="pulse on" style="width:6px;height:6px"></span>Code working</span>`:""}</td>
+    <td class="now">${now}</td>
+    <td><div class="pchips">${s.open.length?`<span class="chip">${s.open.length} open</span>`:""}${s.p1.length?`<span class="chip p1">P1 ×${s.p1.length}</span>`:""}${s.blocked.length?`<span class="chip p1">${s.blocked.length} blocked</span>`:""}${p.handoffs.length?`<span class="chip hand">${plural(p.handoffs.length,"handoff")}</span>`:""}${p.done_count?`<span class="chip">${p.done_count} done</span>`:""}</div></td>
+    <td class="r ago">${esc(p.last_active_ago||"")}</td></tr>`;
 }
 function emptyStart(){
   return `<div class="card" style="margin-top:24px;padding:22px 24px"><div style="font-weight:600;font-size:15px">Start your first project</div>
@@ -763,6 +838,8 @@ $("#helpwrap").addEventListener("mousedown", e => { if(e.target.id==="helpwrap")
 /* ---------- events ---------- */
 let pendingG = 0;
 document.addEventListener("click", e => {
+  const row = e.target.closest("tr[data-href]");
+  if (row && !e.target.closest("a,button")) { location.hash = row.dataset.href; return; }
   const el = e.target.closest("[data-act]"); if (!el) return;
   const id = +el.dataset.id, a = el.dataset.act;
   if (a==="palette") openPal();
